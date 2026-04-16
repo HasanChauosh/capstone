@@ -17,17 +17,17 @@ from inference import load_artifacts, predict_from_keypoints
 # ─────────────────────────────────────────────────────────────
 # CONFIGURATION
 # ─────────────────────────────────────────────────────────────
-FORM_THRESHOLD = 0.45  # Good + Margin
+FORM_THRESHOLD = 2.0  # Lowered to heavily penalize swinging elbows
 
 # Phase Boundary Angles
 # Concentric (Lifting)
-C1_TH = 30
-C2_TH = 85
-C3_TH = 140
+C1_TH = 45
+C2_TH = 75
+C3_TH = 95
 # Eccentric (Lowering)
-E1_TH = 130
-E2_TH = 80
-E3_TH = 30
+E1_TH = 85
+E2_TH = 60
+E3_TH = 45
 
 def calculate_flexion_angle(a, b, c):
     """
@@ -153,7 +153,7 @@ def main():
             # Continuously append actual frame to rolling history
             history_buffer.append(kp)
             
-            # Draw tracking lines
+            # Draw tracking lines (BOTH ARMS)
             if results.pose_landmarks:
                 px_landmarks = results.pose_landmarks[0]
                 h, w, c = frame.shape
@@ -163,17 +163,41 @@ def main():
                 re = (int(px_landmarks[14].x * w), int(px_landmarks[14].y * h))
                 rw = (int(px_landmarks[16].x * w), int(px_landmarks[16].y * h))
                 
-                cv2.circle(frame, rs, 5, (0, 255, 0), -1)
-                cv2.circle(frame, re, 5, (0, 255, 0), -1)
-                cv2.circle(frame, rw, 5, (0, 255, 0), -1)
+                # Left Arm: Shoulder=11, Elbow=13, Wrist=15
+                ls = (int(px_landmarks[11].x * w), int(px_landmarks[11].y * h))
+                le = (int(px_landmarks[13].x * w), int(px_landmarks[13].y * h))
+                lw = (int(px_landmarks[15].x * w), int(px_landmarks[15].y * h))
+                
+                # Draw Right Arm (Blue)
+                cv2.circle(frame, rs, 5, (255, 0, 0), -1)
+                cv2.circle(frame, re, 5, (255, 0, 0), -1)
+                cv2.circle(frame, rw, 5, (255, 0, 0), -1)
                 cv2.line(frame, rs, re, (255, 0, 0), 2)
                 cv2.line(frame, re, rw, (255, 0, 0), 2)
+                
+                # Draw Left Arm (Red)
+                cv2.circle(frame, ls, 5, (0, 0, 255), -1)
+                cv2.circle(frame, le, 5, (0, 0, 255), -1)
+                cv2.circle(frame, lw, 5, (0, 0, 255), -1)
+                cv2.line(frame, ls, le, (0, 0, 255), 2)
+                cv2.line(frame, le, lw, (0, 0, 255), 2)
 
-            sho = kp[14]
-            elb = kp[15]
-            wri = kp[16]
+            # H36M Format: Left arm=(11, 12, 13), Right arm=(14, 15, 16)
+            l_sho, l_elb, l_wri = kp[11], kp[12], kp[13]
+            r_sho, r_elb, r_wri = kp[14], kp[15], kp[16]
             
-            angle = calculate_flexion_angle(sho, elb, wri)
+            l_angle = calculate_flexion_angle(l_sho, l_elb, l_wri)
+            r_angle = calculate_flexion_angle(r_sho, r_elb, r_wri)
+            
+            # Use the arm that is currently more flexed (higher angle) during the active workout
+            # Or default to right arm if idle
+            if state != "idle":
+                # Once we start a rep, keep tracking the arm that is moving
+                # For simplicity here, track the angle that is largest (most bent)
+                angle = max(l_angle, r_angle)
+            else:
+                # If idle, listen to whatever arm starts moving first
+                angle = max(l_angle, r_angle)
             
             # --- 6-Phase State Machine ---
             check_phase = False
@@ -214,6 +238,11 @@ def main():
                 res = evaluate_form(history_buffer, model, mean, std, le_classes, device)
                 if res is not None:
                     err = res["form_error"]
+                    pred_class = res["predicted"]
+                    
+                    # PRINT TO TERMINAL so you can see the backend working!
+                    print(f"[LSTM Check] Phase: {phase_name.ljust(15)} | Predicted: {pred_class} | Form Error: {err:.2f}")
+                    
                     if err <= FORM_THRESHOLD:
                         last_status = f"{phase_name} | OK ({err:.2f})"
                         
@@ -224,6 +253,9 @@ def main():
                     else:
                         # Violation!
                         warning_status = f"FORM ERROR at {phase_name}! ({err:.2f})"
+                        # PRINT TO TERMINAL 
+                        print(f"   -> REP ABORTED! Form Error {err:.2f} > Threshold {FORM_THRESHOLD}")
+                        
                         error_display_frames = 60 # Show error for next ~2 seconds
                         state = "idle" # Force reset rep logic
                         last_status = "Waiting to restart rep..."

@@ -1,0 +1,11 @@
+2026-04-16 15:52:28,632 | WARNING | No GPU found — training on CPU (slow!)
+2026-04-16 15:54:27,726 | WARNING | No GPU found — training on CPU (slow!)
+2026-04-16 15:54:27,775 | INFO | Downloading MediaPipe pose landmarker model to assets/pose_landmarker_full.task...
+2026-04-16 15:54:28,901 | INFO | Download complete.
+2026-04-16 16:03:30,834 | WARNING | No GPU found — training on CPU (slow!)
+2026-04-16 16:12:01,261 | WARNING | No GPU found — training on CPU (slow!)
+2026-04-16 16:19:57,412 | WARNING | No GPU found — training on CPU (slow!)
+2026-04-16 16:28:44,499 | WARNING | No GPU found — training on CPU (slow!)
+2026-04-16 16:40:09,632 | WARNING | No GPU found — training on CPU (slow!)
+2026-04-16 16:57:00,194 | WARNING | No GPU found — training on CPU (slow!)
+2026-04-16 17:26:00,145 | WARNING | No GPU found — training on CPU (slow!)

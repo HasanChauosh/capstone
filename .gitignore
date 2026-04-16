@@ -3,3 +3,5 @@ data/*
 logs/*
 my_test/*
 test.mp4
+venv/
+__pycache__/

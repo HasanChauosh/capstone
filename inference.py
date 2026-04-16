@@ -33,10 +33,7 @@ def load_artifacts(ckpt_path: str):
     model.to(device).eval()
 
     # ── load normalizer ─────────────────────────────────────────
-    norm_path  = ckpt_path.replace("best_model.pt", "").replace(
-        "latest_model.pt", ""
-    )
-    norm_file  = f"{config.CHECKPOINT_DIR}/normalizer.pkl"
+    norm_file = str(Path(ckpt_path).parent / "normalizer.pkl")
     with open(norm_file, "rb") as f:
         norm_data  = pickle.load(f)
     mean, std = norm_data["mean"], norm_data["std"]
