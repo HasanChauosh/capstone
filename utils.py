@@ -8,6 +8,7 @@ import os
 import json
 import logging
 import random
+import sys
 import numpy as np
 import torch
 import matplotlib.pyplot as plt
@@ -42,6 +43,12 @@ def set_seed(seed: int = config.SEED):
         torch.cuda.manual_seed_all(seed)
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark     = False
+
+
+def ensure_numpy_compat():
+    """Provide legacy NumPy module aliases needed to unpickle older artifacts."""
+    sys.modules.setdefault("numpy._core", np.core)
+    sys.modules.setdefault("numpy._core.numeric", np.core.numeric)
 
 
 # ─────────────────────────────────────────────────────────────
@@ -82,6 +89,7 @@ def load_checkpoint(path: str, model, optimizer=None, scheduler=None, device=Non
     """
     if device is None:
         device = get_device()
+    ensure_numpy_compat()
     state = torch.load(path, map_location=device)
     model.load_state_dict(state["model_state_dict"])
     if optimizer and "optimizer_state_dict" in state:

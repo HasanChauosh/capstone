@@ -20,6 +20,7 @@ from torch.utils.data import Dataset, DataLoader
 from sklearn.preprocessing import LabelEncoder
 
 import config
+from utils import ensure_numpy_compat
 
 logger  = logging.getLogger(__name__)
 META_CSV = Path("./data/metadata.csv")
@@ -107,6 +108,7 @@ class PoseNormalizer:
         logger.info(f"Normalizer saved -> {path}")
 
     def load(self, path):
+        ensure_numpy_compat()
         with open(path, "rb") as f:
             d = pickle.load(f)
         self.mean, self.std = d["mean"], d["std"]
